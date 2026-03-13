@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rahat Palace | Ultimate WorldSkills Trainer</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg: #0a0e14;
+            --panel: rgba(255, 255, 255, 0.05);
+            --gold: #d4af37;
+            --gold-light: #f1d592;
+            --text: #e0e0e0;
+            --accent: #1a2a3a;
+            --card-border: rgba(212, 175, 55, 0.3);
+        }
+
+        * { box-sizing: border-box; transition: all 0.3s ease; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text); margin: 0; overflow-x: hidden; }
+        h1, h2, h3 { font-family: 'Playfair Display', serif; color: var(--gold); }
+
+        /* Navigation */
+        nav {
+            position: sticky; top: 0; z-index: 1000;
+            background: rgba(10, 14, 20, 0.95);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--gold);
+            display: flex; justify-content: center; padding: 15px; gap: 10px; flex-wrap: wrap;
+        }
+        nav button {
+            background: none; border: 1px solid transparent; color: var(--text);
+            padding: 10px 15px; cursor: pointer; font-weight: 600; text-transform: uppercase; font-size: 0.75em; letter-spacing: 1px;
+        }
+        nav button.active { color: var(--gold); border-bottom: 2px solid var(--gold); }
+
+        .container { max-width: 1200px; margin: 40px auto; padding: 20px; }
+        .section { display: none; animation: fadeIn 0.6s forwards; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Dashboard Cards */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; }
+        .card { 
+            background: var(--panel); border: 1px solid var(--card-border); 
+            padding: 30px; border-radius: 15px; text-align: center; cursor: pointer;
+            backdrop-filter: blur(5px);
+        }
+        .card:hover { border-color: var(--gold); transform: translateY(-5px); background: rgba(212, 175, 55, 0.1); }
+        .card i { font-size: 3em; color: var(--gold); margin-bottom: 20px; }
+
+        /* Full Screen Modals */
+        .modal {
+            display: none; position: fixed; z-index: 2000; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); backdrop-filter: blur(15px); overflow-y: auto;
+        }
+        .modal-content { 
+            max-width: 900px; margin: 50px auto; padding: 50px; 
+            background: #0f141a; border: 1px solid var(--gold); border-radius: 20px; 
+            position: relative; box-shadow: 0 0 50px rgba(212, 175, 55, 0.2); 
+        }
+        .close-modal { position: absolute; top: 25px; right: 25px; font-size: 2.5em; color: var(--gold); cursor: pointer; }
+        .detail-item { margin-bottom: 20px; padding-left: 20px; border-left: 3px solid var(--gold); line-height: 1.8; text-align: left; }
+
+        /* AI Simulator */
+        .chat-box { background: #000; border-radius: 15px; height: 600px; display: flex; flex-direction: column; border: 1px solid #333; overflow: hidden; }
+        #chat-content { flex-grow: 1; padding: 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .msg { max-width: 80%; padding: 15px 20px; border-radius: 15px; line-height: 1.6; font-size: 0.95em; }
+        .guest { background: var(--accent); align-self: flex-start; border-left: 4px solid var(--gold); border-bottom-left-radius: 2px; }
+        .you { background: var(--gold); color: #000; align-self: flex-end; font-weight: 600; border-bottom-right-radius: 2px; }
+        .feedback-box { background: rgba(212, 175, 55, 0.1); border: 2px dashed var(--gold); padding: 25px; border-radius: 15px; margin-top: 25px; display: none; }
+
+        /* UI Helpers */
+        .btn-gold { background: var(--gold); color: black; border: none; padding: 12px 25px; font-weight: bold; cursor: pointer; border-radius: 5px; text-transform: uppercase; }
+        .btn-gold:hover { background: var(--gold-light); transform: scale(1.03); }
+        .btn-outline { background: none; border: 1px solid var(--gold); color: var(--gold); padding: 10px 20px; cursor: pointer; border-radius: 5px; font-weight: bold; }
+        .timer-box { background: #1a1a1a; padding: 12px 25px; border-radius: 50px; border: 1px solid var(--gold); color: var(--gold); font-weight: bold; position: fixed; bottom: 25px; right: 25px; z-index: 100; display: flex; align-items: center; gap: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.5); }
+        .checklist-item { display: flex; align-items: center; gap: 12px; margin: 12px 0; background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; }
+        input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="timer-box">
+    <i class="fa fa-clock"></i> <span id="timer-display">20:00</span>
+    <button onclick="toggleTimer()" style="background:none; border:none; color:white; cursor:pointer;"><i class="fa fa-play" id="timer-icon"></i></button>
+</div>
+
+<nav>
+    <button onclick="nav('theory')" class="active">1. Theory Hub</button>
+    <button onclick="nav('sop')">2. Security & SOP</button>
+    <button onclick="nav('standards')">3. WS Standards</button>
+    <button onclick="nav('ai-lab')">4. AI Guest Lab</button>
+    <button onclick="nav('exam')">5. Random Exam</button>
+</nav>
+
+<!-- FULL DATA MODAL -->
+<div id="infoModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal()">&times;</span>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<div class="container">
+    
+    <!-- 1. THEORY HUB -->
+    <section id="theory" class="section active">
+        <h1 style="text-align: center; margin-bottom: 10px;">Rahat Palace Master Database</h1>
+        <p style="text-align: center; opacity: 0.7; margin-bottom: 40px;">Click each category to access every single detail from the official hotel manual.</p>
+        <div class="grid">
+            <div class="card" onclick="openInfo('rooms')">
+                <i class="fa fa-bed"></i>
+                <h2>ROOMS & SUITES</h2>
+                <p>190 Rooms, Presidential specs, heated floors and more.</p>
+            </div>
+            <div class="card" onclick="openInfo('fb')">
+                <i class="fa fa-utensils"></i>
+                <h2>RESTAURANTS & BARS</h2>
+                <p>24/7 Yourt Bar, Wine Grill, Sommelier and Josper grill.</p>
+            </div>
+            <div class="card" onclick="openInfo('halls')">
+                <i class="fa fa-landmark"></i>
+                <h2>EVENT VENUES</h2>
+                <p>Capacities for Ballroom, Kezdesu, Yntymak and others.</p>
+            </div>
+            <div class="card" onclick="openInfo('health')">
+                <i class="fa fa-swimmer"></i>
+                <h2>HEALTH & SPA</h2>
+                <p>Pool depths, TechnoGym and SPA treatments.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. SECURITY & SOP -->
+    <section id="sop" class="section">
+        <h1>Safety & Crisis Protocols</h1>
+        <div class="grid">
+            <div class="card" style="text-align: left; cursor: default;">
+                <h3 style="color: var(--gold);"><i class="fa fa-exclamation-triangle"></i> L.E.A.R.N. System (Complaints)</h3>
+                <p><b>Listen:</b> No interruptions. Let the guest vent.</p>
+                <p><b>Empathize:</b> Use phrases like "I understand how you feel."</p>
+                <p><b>Apologize:</b> Sincere apology on behalf of the hotel.</p>
+                <p><b>React:</b> Offer an immediate solution or upgrade.</p>
+                <p><b>Notify:</b> Document in logbook and tell Manager.</p>
+            </div>
+            <div class="card" style="text-align: left; cursor: default;">
+                <h3 style="color: var(--gold);"><i class="fa fa-ambulance"></i> Emergency Contacts</h3>
+                <p><b>Medical:</b> 103 (Call DM immediately)</p>
+                <p><b>Police:</b> 102 (Do not resist, memorize traits)</p>
+                <p><b>Laundry:</b> +7 (701) 348 04 29</p>
+                <p><b>Conferences:</b> +7 (701) 959 71 74</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. WS STANDARDS -->
+    <section id="standards" class="section">
+        <h1>Grooming & Professionalism</h1>
+        <div class="grid">
+            <div class="card">
+                <h3>Telephone & Service</h3>
+                <div class="checklist-item"><input type="checkbox"> Answer within 3 rings.</div>
+                <div class="checklist-item"><input type="checkbox"> Smile through the voice.</div>
+                <div class="checklist-item"><input type="checkbox"> Greeting: "Welcome to Rahat Palace, [Name] speaking."</div>
+                <div class="checklist-item"><input type="checkbox"> Use Guest Name at least twice in a sentence.</div>
+            </div>
+            <div class="card">
+                <h3>Personal Appearance</h3>
+                <div class="checklist-item"><input type="checkbox"> Uniform cleaned and ironed.</div>
+                <div class="checklist-item"><input type="checkbox"> Name tag correctly positioned (Left).</div>
+                <div class="checklist-item"><input type="checkbox"> Polished black professional shoes.</div>
+                <div class="checklist-item"><input type="checkbox"> Neat hair & Grooming standards.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. AI LAB -->
+    <section id="ai-lab" class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1>AI Guest Simulator</h1>
+            <button class="btn-outline" onclick="getFeedback()">FINISH & EVALUATE</button>
+        </div>
+        <div class="chat-box">
+            <div id="chat-content">
+                <div class="msg guest"><b>System:</b> Training mode active. I am a guest. <br><br><b>Guest:</b> "Hello! I'm here for a check-in. I heard your hotel has a very large room on the top floor. Can you tell me more about it?"</div>
+            </div>
+            <div id="typing" style="display:none; color: var(--gold); margin-left: 20px; font-size: 0.8em;">Guest is typing...</div>
+            <div class="chat-input-area">
+                <input type="text" id="ai-input" placeholder="Respond as a professional..." onkeypress="if(event.key==='Enter') sendToAI()">
+                <button class="btn-gold" onclick="sendToAI()">SEND</button>
+            </div>
+        </div>
+        <div id="feedback-area" class="feedback-box">
+            <h3><i class="fa fa-gavel"></i> WorldSkills Judge Report</h3>
+            <div id="feedback-text"></div>
+        </div>
+    </section>
+
+    <!-- 5. RANDOM EXAM -->
+    <section id="exam" class="section">
+        <h1 style="text-align: center;">Randomized Certification</h1>
+        <div class="card" id="quiz-container" style="max-width: 600px; margin: 0 auto; cursor: default;">
+            <h3 id="quiz-question">Ready for 5 randomized questions from the hotel database?</h3>
+            <div id="quiz-options"></div>
+            <button onclick="startQuiz()" class="btn-gold" id="quiz-start">Start Exam</button>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    const GROQ_KEY = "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";
+    
+    // --- DATABASE (FULL INFO FROM PDF) ---
+    const hotelData = {
+        rooms: {
+            title: "Rooms & Suites (190 Total)",
+            content: `
+                <div class="detail-item"><b>Standard King/Twin (32 m2):</b> Balcony, King size, 3 phone lines, high-speed Wi-Fi. Features <b>heated bathroom floors</b>. Twin includes "Dzhambul" breakfast and Health Club access.</div>
+                <div class="detail-item"><b>King Deluxe (38 m2):</b> Junior Suite category. King bed, <b>two balconies</b>, mini-fridge, and workspace.</div>
+                <div class="detail-item"><b>Junior Suite (68 m2):</b> Located on the <b>TOP FLOOR</b>. Marble finish, heated floors, soft furniture, spacious work area.</div>
+                <div class="detail-item"><b>Executive Suite (75 m2):</b> Separate living room, conference area, 3 balconies, luxury marble finish. Secluded atmosphere.</div>
+                <div class="detail-item"><b>Presidential Suite (170 m2):</b> Living room, dining room, 2 offices, <b>6 balconies and a terrace</b>. Includes <b>Butler Service</b>, oval bath with heated floors, evening cocktails.</div>
+            `
+        },
+        fb: {
+            title: "Dining & Bars",
+            content: `
+                <div class="detail-item"><b>Wine Store & Grill (12:00 - 00:00):</b> 1st Floor. Mediterranean/Euro cuisine. Best wine collection at factory prices. Features <b>Josper Grill</b> and in-house <b>Sommelier</b>.</div>
+                <div class="detail-item"><b>Yourt Lounge Bar (24/7):</b> Center of Atrium. "Oasis" style with greenery. Perfect for business meetings.</div>
+                <div class="detail-item"><b>Dzhambul:</b> Main breakfast restaurant with terrace access.</div>
+            `
+        },
+        halls: {
+            title: "Conference & Events",
+            content: `
+                <div class="detail-item"><b>Ballroom (220 m2):</b> Max 250 pax. Can be split into <b>Abai, Makhambet, and Ybrai</b>.</div>
+                <div class="detail-item"><b>Kezdesu (64 m2):</b> 55 pax. <b>Traditional Kazakh style</b> with paintings. High-level lunches.</div>
+                <div class="detail-item"><b>Yntymak (61 m2):</b> 55 pax. <b>Lower Floor</b> location. Ideal for trainings/press conferences.</div>
+                <div class="detail-item"><b>Other:</b> Boardroom (10 pax), Dzhambul Hall (120 pax + terrace), Almaty/Astana connecting halls.</div>
+            `
+        },
+        health: {
+            title: "Rahat Health Club",
+            content: `
+                <div class="detail-item"><b>Pool:</b> Depth from <b>1.2m to 1.8m</b>. Jacuzzi included.</div>
+                <div class="detail-item"><b>Thermal:</b> Finnish Sauna, Oriental Hammam.</div>
+                <div class="detail-item"><b>Gym:</b> Premium <b>TechnoGym</b> equipment.</div>
+                <div class="detail-item"><b>Services:</b> SPA procedures, massages, private parties.</div>
+            `
+        }
+    };
+
+    // --- NAVIGATION ---
+    function nav(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(event) event.target.classList.add('active');
+    }
+
+    function openInfo(cat) {
+        document.getElementById('modalBody').innerHTML = `<h2>${hotelData[cat].title}</h2>${hotelData[cat].content}`;
+        document.getElementById('infoModal').style.display = 'block';
+    }
+    function closeModal() { document.getElementById('infoModal').style.display = 'none'; }
+
+    // --- TIMER ---
+    let timeLeft = 1200, timerOn = false;
+    function toggleTimer() {
+        timerOn = !timerOn;
+        document.getElementById('timer-icon').className = timerOn ? "fa fa-pause" : "fa fa-play";
+    }
+    setInterval(() => {
+        if(timerOn && timeLeft > 0) {
+            timeLeft--;
+            let m = Math.floor(timeLeft/60), s = timeLeft%60;
+            document.getElementById('timer-display').innerText = `${m}:${s<10?'0'+s:s}`;
+        }
+    }, 1000);
+
+    // --- AI SIMULATOR (GUEST MODE) ---
+    let aiHistory = [{role: "system", content: "You are a Guest at Rahat Palace Hotel. ACT ONLY AS A GUEST. Do not correct the student yet. If they make a mistake in data (e.g., room size, bar hours), react as a guest would. Data: Junior Suite 68m2 (Top floor), Yourt Bar 24/7, Pool 1.2-1.8m, Wine Grill 12:00-00:00."}];
+
+    async function sendToAI() {
+        const input = document.getElementById('ai-input');
+        const text = input.value.trim();
+        if(!text) return;
+        appendMsg('you', text);
+        input.value = "";
+        aiHistory.push({role: "user", content: text});
+        document.getElementById('typing').style.display = 'block';
+
+        try {
+            const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${GROQ_KEY}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ model: "llama-3.1-8b-instant", messages: aiHistory })
+            });
+            const data = await resp.json();
+            const reply = data.choices[0].message.content;
+            appendMsg('guest', reply);
+            aiHistory.push({role: "assistant", content: reply});
+        } catch(e) { appendMsg('guest', "AI offline. Please check API key."); }
+        finally { document.getElementById('typing').style.display = 'none'; }
+    }
+
+    async function getFeedback() {
+        document.getElementById('feedback-area').style.display = 'block';
+        document.getElementById('feedback-text').innerText = "Judge is reviewing your dialog...";
+        const prompt = {role: "user", content: "STOP ROLEPLAY. Act as a WorldSkills Expert. Review our conversation. List every factual mistake about Rahat Palace and evaluate student's professionalism and upselling. Give a score 1-10."};
+        try {
+            const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${GROQ_KEY}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ model: "llama-3.1-8b-instant", messages: [...aiHistory, prompt] })
+            });
+            const data = await resp.json();
+            document.getElementById('feedback-text').innerHTML = data.choices[0].message.content.replace(/\n/g, "<br>");
+        } catch(e) { document.getElementById('feedback-text').innerText = "Failed to load feedback."; }
+    }
+
+    function appendMsg(type, text) {
+        const cont = document.getElementById('chat-content');
+        const d = document.createElement('div');
+        d.className = `msg ${type}`; d.innerHTML = text.replace(/\n/g, "<br>");
+        cont.appendChild(d); cont.scrollTop = cont.scrollHeight;
+    }
+
+    // --- RANDOM EXAM ---
+    const qBank = [
+        {q: "Floor area of Presidential Suite?", o: ["75 m2", "170 m2", "190 m2"], c: 1},
+        {q: "Which bar is open 24/7?", o: ["Wine Store", "Dzhambul", "Yourt Bar"], c: 2},
+        {q: "What floor is Junior Suite on?", o: ["1st Floor", "Lobby", "Top Floor"], c: 2},
+        {q: "Pool depth range?", o: ["1.2m - 1.8m", "0.5m - 1.2m", "2m - 3m"], c: 0},
+        {q: "Kazakh style hall name?", o: ["Abai", "Kezdesu", "Yntymak"], c: 1},
+        {q: "What type of grill is in Wine Store?", o: ["Gas", "Electric", "Josper"], c: 2},
+        {q: "Capacity of Ballroom?", o: ["150", "250", "350"], c: 1},
+        {q: "Emergency number for Medical?", o: ["101", "102", "103"], c: 2}
+    ];
+    let qSet = [], qIdx = 0, score = 0;
+    function startQuiz() {
+        qSet = qBank.sort(() => 0.5 - Math.random()).slice(0, 5);
+        qIdx = 0; score = 0;
+        document.getElementById('quiz-start').style.display = 'none';
+        showQ();
+    }
+    function showQ() {
+        const box = document.getElementById('quiz-options'), txt = document.getElementById('quiz-question');
+        if(qIdx < qSet.length) {
+            txt.innerText = `Question ${qIdx+1}: ${qSet[qIdx].q}`;
+            box.innerHTML = "";
+            qSet[qIdx].o.forEach((opt, i) => {
+                box.innerHTML += `<button onclick="checkQ(${i})" class="btn-gold" style="width:100%; margin:5px 0;">${opt}</button>`;
+            });
+        } else {
+            txt.innerText = `Final Score: ${score}/5`;
+            box.innerHTML = `<button onclick="location.reload()" class="btn-gold">Restart</button>`;
+        }
+    }
+    function checkQ(i) { if(i === qSet[qIdx].c) score++; qIdx++; showQ(); }
+</script>
+</body>
+</html>
